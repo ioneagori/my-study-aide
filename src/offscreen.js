@@ -1,6 +1,6 @@
 import {profileKey} from './asr-config.mjs';
 import {put,get,remove,sessionItems,deleteSession} from './database.mjs';
-import {makeRecord,studyBlocks} from './summary.mjs';
+import {makeRecord,studyBlocks,createStudyDocument} from './summary.mjs';
 const namespace='msa-v1';let worker;
 let meterTimer=null,stopPromise=null,engineProfile=null;
 let live=null,context=null,streams=[],recorder=null,collector=null,queue=[],processing=false,pcmIndex=0,audioIndex=0,writes=Promise.resolve(),modelReady=false,currentItem=null;
@@ -23,7 +23,7 @@ async function handleWorkerMessage(event){const message=event.data;if(message.ty
 async function finalizeLive(){
   if(!live||live.recording||live.stopping||processing||queue.length)return;
   live.status=live.reviewSegments?.length?'확인이 필요한 구간 '+live.reviewSegments.length+'개 · 녹음은 보관됩니다.':'기록 완료';
-  if(live.autoGenerate&&!live.generatedDocument&&!live.reviewSegments?.length&&live.records.length){const settings=live.generation||{};const result=studyBlocks(live.records,String(settings.topic||'').slice(0,400),Math.max(10,Math.min(80,Number(settings.ratio)||30)));if(result.blocks.length){live.generatedDocument={title:live.title+' · 맞춤 강의노트',subtitle:'집중 주제: '+(settings.topic||'전체 강의')+' / 원문 유지 목표 '+(settings.ratio||30)+'%',accent:/^#[0-9a-f]{6}$/i.test(settings.accent)?settings.accent:'#3468cc',fontSize:[13,15,17].includes(settings.fontSize)?settings.fontSize:13,blocks:result.blocks};live.generatedAt=Date.now();live.status='기록 · 학습자료 생성 완료';}else live.status='기록 완료 · 원문에 맞는 공부할 주제로 자료를 생성해주세요.';}
+  if(live.autoGenerate&&!live.generatedDocument&&!live.reviewSegments?.length&&live.records.length){try{const settings=live.generation||{};const result=studyBlocks(live.records,String(settings.topic||'').slice(0,400),settings.ratio??30);if(result.blocks.length){live.generatedDocument=createStudyDocument(result,live.title,settings);live.generatedAt=Date.now();live.status=result.status==='needs_review'?'기록 완료 · 학습자료 초안의 원문 확인 필요':'기록 · 학습자료 생성 완료';}}catch(error){live.error=error.message;live.status='기록 완료 · 자료 생성 설정 확인';}}
   const stored=await get('sessions',live.id);await put('sessions',{...live,mimeType:recorder?.mimeType||stored?.mimeType||'audio/webm'});
 }
 function createWorker(){const instance=new Worker('asr-worker.js',{type:'module'});instance.onmessage=event=>{if(instance===worker)handleWorkerMessage(event).catch(error=>{modelReady=false;requeueCurrent();if(live){live.error='전사 저장 오류: '+error.message;publish();}});};instance.onerror=event=>{if(instance!==worker)return;modelReady=false;requeueCurrent();if(live){live.error='음성 인식 실행 오류: '+(event.message||'실행 파일을 확인해주세요.');publish();}};return instance;}

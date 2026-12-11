@@ -3,8 +3,8 @@
   "name": "My Study Aide — 나만의 공부 비서",
   "short_name": "My Study Aide",
   "description": "강의를 녹음하고 기기 내 음성 인식으로 기록한 뒤, 주제와 분량에 맞춰 학습자료를 편집하고 A4 PDF로 저장하세요.",
-  "version": "0.1.5",
-  "version_name": "0.1.5 alpha",
+  "version": "0.1.6",
+  "version_name": "0.1.6 alpha",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",

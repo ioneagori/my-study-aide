@@ -209,3 +209,5 @@
     #lecture-flow-designs .lf-document .lf-doc-figure{break-inside:avoid;page-break-inside:avoid}
     #lecture-flow-designs .lf-document .lf-doc-use-notice{break-inside:avoid}
   }
+
+#lecture-flow-designs .msa-term-category{font-size:12px;color:var(--lf-muted);padding:10px 2px 0}#lecture-flow-designs .msa-summary-help{font-size:11px;color:var(--lf-muted);margin-top:8px;line-height:1.6}#lecture-flow-designs .msa-generation-report{padding:12px 16px;background:var(--lf-card);border-radius:16px;color:var(--lf-muted);font-size:12px;line-height:1.7}#lecture-flow-designs .lf-output-meta{white-space:normal;line-height:1.6}

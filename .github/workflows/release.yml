@@ -22,11 +22,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Package extension
-        run: cd dist/extension && zip -r ../my-study-aide-0.1.5.zip .
+        run: cd dist/extension && zip -r ../my-study-aide-0.1.6.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: extension-zip
-          path: dist/my-study-aide-0.1.5.zip
+          path: dist/my-study-aide-0.1.6.zip
   native-helper:
     runs-on: windows-latest
     steps:
@@ -58,4 +58,4 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v0.1.5-alpha.1 dist/my-study-aide-0.1.5.zip dist/my-study-aide-helper-windows-0.1.5.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.5 alpha" --notes-file RELEASE.md --prerelease
+        run: gh release create v0.1.6-alpha.1 dist/my-study-aide-0.1.6.zip dist/my-study-aide-helper-windows-0.1.5.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.6 alpha" --notes-file RELEASE.md --prerelease
