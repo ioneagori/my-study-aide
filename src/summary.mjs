@@ -14,7 +14,7 @@ const onlyFiller=/^(?:(?:네|예|자|음|어|그쵸|그렇죠|안녕하세요|�
 const uncertain=/\[(?:인식\s*불가|불명확|확인\s*필요|음성\s*누락)\]|\(불명확\)|�|아마도|정확하지 않/u;
 const correction=/정정|수정하겠습니다|바로잡|잘못\s*(?:말|설명)|아니고|아니라/u;
 function kindOf(text){if(correction.test(text))return 'correction';if(/예외|다만|경우에만|제외|단,/.test(text))return 'exception';if(/\d/.test(text))return /[=→↔]/.test(text)?'formula':'numeric_fact';if(/단계|순서|먼저.+다음/.test(text))return 'procedure';if(/구분|분류|종류|요소/.test(text))return 'classification';if(/예를|예시|반례/.test(text))return 'example';if(/[?？]/.test(text))return 'question_answer';if(/(?:은|는|이란|란)\s+.+(?:이다|입니다|뜻|의미|현상|과정|방법)/u.test(text))return 'definition';return 'claim';}
-function plainSource(text){return String(text||'').replace(/\r/g,'').split('\n').filter(line=>!/^\s*\d+\s*$/.test(line)&&!/^\s*(?:\d{1,2}:)?\d{2}:\d{2}[,.]\d{3}\s*-->/.test(line)).join('\n').replace(/[\t ]+/g,' ').trim();}
+function plainSource(text){const lines=String(text||'').replace(/\r/g,'').split('\n');const isTiming=line=>/^\s*(?:\d{1,2}:)?\d{2}:\d{2}[,.]\d{3}\s*-->/.test(line||'');return lines.filter((line,index)=>!isTiming(line)&&!(/^\s*\d+\s*$/.test(line)&&isTiming(lines[index+1]))).join('\n').replace(/[\t ]+/g,' ').trim();}
 function compact(text){return text.replace(/^(?:자|네|예|음|어)[,，]\s*/u,'').replace(/^예를 들어[,，]?\s*/u,'예: ').replace(/^(.{1,45}?)(?:이란|란|은|는)\s+(.+?)(?:입니다|이다)\.$/u,'$1: $2.').replace(/해야 합니다\.$/u,'해야 함.').replace(/할 수 있습니다\.$/u,'할 수 있음.').replace(/하지 않습니다\.$/u,'하지 않음.').replace(/합니다\.$/u,'함.').trim();}
 function signature(record){return JSON.stringify([record.text,record.id,record.time,record.title,record.seconds,record.start,record.end,record.displayEventId,record.correctionVersion]);}
 function canonicalKey(text){return text.replace(/\s+/g,' ').trim();}

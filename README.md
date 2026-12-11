@@ -4,7 +4,7 @@
 
 ## 설치·업데이트
 
-1. [0.1.6 배포](https://github.com/ioneagori/my-study-aide/releases/tag/v0.1.6-alpha.1)에서 my-study-aide-0.1.6.zip을 받아 압축을 풉니다.
+1. [0.1.7 배포](https://github.com/ioneagori/my-study-aide/releases/tag/v0.1.7-alpha.1)에서 my-study-aide-0.1.7.zip을 받아 압축을 풉니다.
 2. 처음 설치한다면 chrome://extensions 또는 edge://extensions → 개발자 모드 → 압축해제된 확장프로그램 로드에서 manifest.json 폴더를 선택합니다.
 3. 업데이트라면 새 파일·폴더를 기존 설치 폴더에 덮어쓰고 관리 화면에서 새로고침합니다. 자료를 유지하려면 기존 확장프로그램을 삭제하지 마세요.
 4. 강의 탭에서 확장 아이콘을 누르면 독립 미니 녹음창이 열립니다. 크게 열기·작게 보기로 전환합니다.
@@ -52,7 +52,7 @@ Windows x64용 무료 로컬 보조 프로그램을 한 번 연결합니다. Pyt
 Node.js 22: npm ci --ignore-scripts → npm test → npm run build. 생성된 dist/extension을 로드합니다.
 Windows 보조 프로그램: Python 3.12 → pip install -r native-helper/requirements-lock.txt → python -m unittest discover -s native-helper → python native-helper/build_helper.py. Deno는 공식 고정 버전 체크섬을 검증해 번들합니다.
 
-56개 JavaScript 테스트와 6개 Python 테스트, 보조 실행 파일의 오디오 디코더/VAD 자체 검사 및 공개 오디오 링크의 실제 Native Messaging 전체 전사를 확인했습니다. 한국어 합성 음성에서도 전사를 확인했으나 실제 장시간 강의의 오류율 개선 수치는 측정하지 않았습니다. 브라우저 Base 전사에도 전문용어 오타가 남았습니다. YouTube 자막 실영상 수신 검증은 429 요청 제한으로 완료하지 못했습니다. 자막 파서는 JSON3/VTT 시험으로 검증했습니다.
+57개 JavaScript 테스트와 6개 Python 테스트, 보조 실행 파일의 오디오 디코더/VAD 자체 검사 및 공개 오디오 링크의 실제 Native Messaging 전체 전사를 확인했습니다. 한국어 합성 음성에서도 전사를 확인했으나 실제 장시간 강의의 오류율 개선 수치는 측정하지 않았습니다. 브라우저 Base 전사에도 전문용어 오타가 남았습니다. YouTube 자막 실영상 수신 검증은 429 요청 제한으로 완료하지 못했습니다. 자막 파서는 JSON3/VTT 시험으로 검증했습니다.
 
 ## 개인정보·라이선스
 
