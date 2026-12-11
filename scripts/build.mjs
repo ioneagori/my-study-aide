@@ -1,3 +1,4 @@
+import {ensureVadModel} from './model-assets.mjs';
 import {build} from 'esbuild';
 import {mkdir,readFile,writeFile,copyFile,readdir,cp} from 'node:fs/promises';
 import path from 'node:path';
@@ -15,5 +16,6 @@ await verifyRuntimeAssets(path.join(out,'vendor'),runtimeFiles);
 await mkdir(path.join(out,'licenses'),{recursive:true});
 for(const [source,destination]of [['LICENSE','APP-LICENSE.txt'],['THIRD-PARTY-NOTICES.md','THIRD-PARTY-NOTICES.md'],['src/fonts/OFL.txt','Pretendard-OFL.txt'],['node_modules/@huggingface/transformers/LICENSE','Transformers-Apache-2.0.txt'],['licenses/ONNX-Runtime-MIT.txt','ONNX-Runtime-MIT.txt']])await copyFile(source,path.join(out,'licenses',destination));
 for(const [source,destination] of [['node_modules/@huggingface/jinja/LICENSE','HuggingFace-Jinja-LICENSE.txt'],['node_modules/@huggingface/tokenizers/LICENSE','HuggingFace-Tokenizers-LICENSE.txt'],['node_modules/flatbuffers/LICENSE','FlatBuffers-LICENSE.txt']])await copyFile(source,path.join(out,'licenses',destination));
+await mkdir(path.join(out,'models'),{recursive:true});await copyFile(await ensureVadModel(path.join(root,'assets')),path.join(out,'models/silero-vad-v5.1.onnx'));await copyFile('licenses/Silero-VAD-MIT.txt',path.join(out,'licenses/Silero-VAD-MIT.txt'));
 const manifest=JSON.parse(await readFile(path.join(out,'manifest.json'),'utf8'));const panel=await readFile(path.join(out,'panel.html'),'utf8');if(/<script(?![^>]*\bsrc=)/i.test(panel))throw new Error('Inline scripts cannot be published in the extension.');if(manifest.permissions.includes('tabs'))throw new Error('Unexpected broad tabs permission.');
 console.log('Built My Study Aide extension:',out);

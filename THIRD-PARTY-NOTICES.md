@@ -4,6 +4,7 @@
 - Transformers.js 4.3.2: Apache License 2.0. https://github.com/huggingface/transformers.js
 - ONNX Runtime Web: MIT. The exact version is locked in package-lock.json; its MJS and WASM assets are included in the installable ZIP. https://github.com/microsoft/onnxruntime
 - Whisper Tiny: MIT, downloaded on first use as ONNX model data from `onnx-community/whisper-tiny`. https://huggingface.co/onnx-community/whisper-tiny and https://github.com/openai/whisper
+- Silero VAD v5.1: MIT. The ONNX model (2,327,524 bytes) is bundled from official commit 84768cefdf5a3852400e9d8237f7315d14b64a08 and verified with SHA-256. See licenses/Silero-VAD-MIT.txt and https://github.com/snakers4/silero-vad. The extension uses its existing ONNX Runtime; it does not add vad-web or a second inference runtime.
 - esbuild: MIT; build tool, not part of the extension runtime.
 
 All executable runtime code and WASM files are bundled in the extension. No remote scripts are executed. Hugging Face is used to download model data, not to upload lecture audio or request inference.
