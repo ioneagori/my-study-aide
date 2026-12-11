@@ -1,15 +1,17 @@
+import {studyWindowController} from './study-window.mjs';
 import {videoUrl,matchesVideoLink,observeVideoEnd} from './video-link.mjs';
-const namespace='msa-v1';let creating;let starting=false;
+const namespace='msa-v1';let creating;let starting=false;const openStudyWindow=studyWindowController(chrome);
 async function savedStatus(){const snapshot=(await chrome.storage.local.get('liveSession')).liveSession||null;if(!snapshot)return {ok:true,snapshot:null};const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[chrome.runtime.getURL('offscreen.html')]});if(!contexts.length&&(snapshot.recording||snapshot.pending)){const interrupted={...snapshot,recording:false,pending:0,pendingRecovery:true,error:'이전 녹음의 전사가 중단됐습니다. 인식 다시 준비를 눌러 이어서 처리하세요.',status:'저장된 녹음은 유지됩니다.'};await chrome.storage.local.set({liveSession:interrupted});return {ok:true,snapshot:interrupted};}return {ok:true,snapshot};}
 async function ensureOffscreen(){const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[chrome.runtime.getURL('offscreen.html')]});if(contexts.length)return;if(!creating)creating=chrome.offscreen.createDocument({url:'offscreen.html',reasons:['USER_MEDIA','WORKERS','BLOBS'],justification:'강의 오디오를 녹음하고 기기 안에서 음성을 텍스트로 변환합니다.'}).finally(()=>{creating=null;});await creating;}
 chrome.action.onClicked.addListener(tab=>{
-  chrome.sidePanel.open({windowId:tab.windowId}).catch(console.error);if(tab.id)chrome.storage.session.set({captureTabId:tab.id});
+  if(tab.id)chrome.storage.session.set({captureTabId:tab.id,captureWindowId:tab.windowId});openStudyWindow('mini').catch(console.error);
   (async()=>{const job=(await chrome.storage.local.get('pendingVideoJob')).pendingVideoJob;if(job?.tabId!==tab.id||Date.now()-job.createdAt>3600000)return;if(!matchesVideoLink(job.url,tab.url))throw new Error('영상 주소가 변경됐습니다. 현재 영상 링크를 다시 붙여넣어 주세요.');
     const result=await request({type:'START',source:'system',targetTab:tab,generation:job.generation,autoGenerate:job.autoGenerate,linked:true});
     if(!result.ok)throw new Error(result.error||'녹음을 시작하지 못했습니다.');await chrome.storage.local.remove('pendingVideoJob');
   })().catch(error=>chrome.runtime.sendMessage({namespace,to:'ui',type:'LINK_ERROR',error:error.message}).catch(()=>{}));
 });
 async function request(message,sender={}){
+  if(message.type==='OPEN_WINDOW')return openStudyWindow(message.mode);
   if(message.type==='METER'){chrome.runtime.sendMessage({namespace,to:'ui',type:'METER',sessionId:message.sessionId,bands:message.bands}).catch(()=>{});return {ok:true};}
   if(message.type==='OPEN_VIDEO'){
     const url=videoUrl(message.url);const current=await savedStatus();if(current.snapshot?.recording||current.snapshot?.pending)throw new Error('진행 중인 녹음과 전사가 끝난 뒤 영상을 열어주세요.');
