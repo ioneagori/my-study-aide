@@ -1,0 +1,16 @@
+body{margin:0;background:#fff}
+#lecture-flow-designs .msa-live-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#lecture-flow-designs .msa-live-message{font-size:11px;line-height:1.6;color:var(--lf-muted);margin-top:9px;overflow-wrap:anywhere}
+#lecture-flow-designs [data-record-status]{white-space:normal;max-width:54%;text-align:right;line-height:1.5}
+#lecture-flow-designs .msa-import-dialog{box-sizing:border-box;width:min(700px,calc(100% - 28px));max-height:90vh;overflow:auto;border:0;border-radius:24px;padding:26px;background:var(--lf-bg);color:var(--lf-ink);font-family:Pretendard,sans-serif;box-shadow:0 24px 80px #0003}
+#lecture-flow-designs .msa-import-dialog::backdrop{background:#101a394d;backdrop-filter:blur(4px)}
+#lecture-flow-designs .msa-import-dialog form{display:grid;gap:16px}
+#lecture-flow-designs .msa-import-dialog h2{font-size:21px;line-height:1.4}
+#lecture-flow-designs .msa-import-dialog p{font-size:12px;color:var(--lf-muted)}
+#lecture-flow-designs .msa-import-dialog label{display:grid;gap:7px;font-size:12px;color:var(--lf-muted)}
+#lecture-flow-designs .msa-import-dialog input,#lecture-flow-designs .msa-import-dialog textarea{border:0;border-radius:13px;padding:12px 14px;background:var(--lf-card);color:var(--lf-ink);font:14px/1.75 Pretendard,sans-serif;width:100%;box-sizing:border-box}
+#lecture-flow-designs .msa-import-dialog textarea{min-height:280px;max-height:55vh;resize:vertical}
+#lecture-flow-designs .msa-dialog-actions{display:flex;gap:10px;justify-content:flex-end}
+#lecture-flow-designs .msa-dialog-actions button{border-radius:12px;padding:11px 17px}
+@media(max-width:600px){#lecture-flow-designs .lf-hero{min-height:0;padding:20px;gap:18px}#lecture-flow-designs .lf-hero h1{font-size:25px;line-height:1.2}#lecture-flow-designs .lf-kicker,#lecture-flow-designs .lf-keywords{display:none}#lecture-flow-designs .lf-head-actions{justify-content:space-between}#lecture-flow-designs .lf-sidebar{padding-bottom:14px}#lecture-flow-designs .lf-results>.lf-panel{height:350px}#lecture-flow-designs .lf-rec-bottom{grid-template-columns:minmax(0,1fr) auto}#lecture-flow-designs .lf-button{padding:10px 12px}}
+@media print{#lecture-flow-designs .msa-live-tools,#lecture-flow-designs .msa-import-dialog{display:none!important}}
