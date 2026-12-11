@@ -6,3 +6,8 @@ dist/
 src/fonts/*.otf
 
 assets/
+
+__pycache__/
+build/
+helper-python/
+.helper-venv/

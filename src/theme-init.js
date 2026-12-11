@@ -1,0 +1,1 @@
+try{const saved=JSON.parse(localStorage.getItem('msa-ui-state')||'null');document.documentElement.dataset.theme=saved?.theme==='dark'?'dark':'white';document.documentElement.style.colorScheme=saved?.theme==='dark'?'dark':'light';}catch{document.documentElement.dataset.theme='white';}

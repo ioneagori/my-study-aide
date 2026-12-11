@@ -1,0 +1,1 @@
+export const profiles={fast:{model:'onnx-community/whisper-tiny',label:'가볍게 · Tiny'},balanced:{model:'onnx-community/whisper-base',label:'균형 · Base'},accurate:{model:'onnx-community/whisper-small',label:'정밀 · Small'}};export const profileKey=value=>Object.hasOwn(profiles,value)?value:'balanced';

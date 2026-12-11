@@ -12,3 +12,8 @@ All executable runtime code and WASM files are bundled in the extension. No remo
 The software is MIT-licensed. The personal-study and noncommercial-use notice added to generated lecture documents is a separate user-facing usage notice; it does not change the software license or grant rights in source lectures. Users remain responsible for permission to record and reuse lectures.
 
 Additional bundled transitive components: Hugging Face Jinja, Hugging Face Tokenizers, and FlatBuffers. Their full upstream license texts are included in the extension licenses directory.
+
+0.1.5 additions:
+- Browser recognition profiles use onnx-community/whisper-base (default), whisper-small, and whisper-tiny. See the individual model cards and upstream OpenAI Whisper notices. ONNX model cards may declare Apache-2.0; bundled Apache text is included with Transformers.js.
+- Optional Windows helper: faster-whisper 1.2.1 (MIT), CTranslate2 (MIT), yt-dlp 2026.12.6 (Unlicense; dependencies have their own licenses), Deno 2.9.9 (MIT), PyAV 16.0.1 (BSD, with FFmpeg libraries under their respective licenses), Python and other pinned dependencies in native-helper/requirements-lock.txt. The helper ZIP includes collected upstream license files. Sources: https://github.com/SYSTRAN/faster-whisper, https://github.com/OpenNMT/CTranslate2, https://github.com/yt-dlp/yt-dlp, https://github.com/denoland/deno, https://github.com/PyAV-Org/PyAV and https://ffmpeg.org/legal.html.
+- Native helper connections are optional and scoped to extension IDs the user registers. No native runtime code is fetched or executed inside extension pages.

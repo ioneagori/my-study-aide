@@ -25,10 +25,8 @@ export function speechRanges(probabilities, sampleCount, options={}){
   return merged;
 }
 export async function transcribeSpeech(audio,start,detect,recognize){
-  const ranges=await detect(audio);const segments=[],warnings=[];
-  for(const range of ranges){const sound=audio.subarray(range.start,range.end);const result=await recognize(sound);const text=String(result.text||'').trim();if(!text||/^\s*(\[.*\]|\(.*\))\s*$/.test(text))continue;
-    const time=start+range.start/16000;const issue=transcriptIssue(text,sound.length/16000);
-    if(issue)warnings.push({start:time,reason:issue});else segments.push({start:time,text});
-  }
-  return {segments,warnings};
-}
+ const ranges=await detect(audio),segments=[],warnings=[];
+ async function decode(range,retry){const sound=audio.subarray(range.start,range.end);const result=await recognize(sound);const text=String(result.text||'').trim();if(!text||/^\s*(\[.*\]|\(.*\))\s*$/.test(text))return;const time=start+range.start/16000,issue=transcriptIssue(text,sound.length/16000);
+ if(issue&&retry&&sound.length>=16000*6){const middle=range.start+Math.floor(sound.length/2);await decode({start:range.start,end:middle},false);await decode({start:middle,end:range.end},false);return;}
+ if(issue)warnings.push({start:time,reason:issue});else segments.push({start:time,text});}
+ for(const range of ranges)await decode(range,true);return {segments,warnings};}

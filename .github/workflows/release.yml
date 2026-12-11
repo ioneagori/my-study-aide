@@ -3,14 +3,14 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'scripts/**', 'tests/**', 'licenses/**', 'package*.json', 'RELEASE.md', '.github/workflows/release.yml']
+    paths: ['src/**', 'scripts/**', 'tests/**', 'licenses/**', 'native-helper/**', 'package*.json', 'RELEASE.md', '.github/workflows/release.yml']
 permissions:
   contents: write
 concurrency:
-  group: first-alpha-release
+  group: alpha-release
   cancel-in-progress: false
 jobs:
-  release:
+  extension:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,10 +21,41 @@ jobs:
       - run: npm ci --ignore-scripts --no-fund
       - run: npm test
       - run: npm run build
-      - name: Package installable extension
-        run: cd dist/extension && zip -r ../my-study-aide-0.1.4.zip .
+      - name: Package extension
+        run: cd dist/extension && zip -r ../my-study-aide-0.1.5.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zip
+          path: dist/my-study-aide-0.1.5.zip
+  native-helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: native-helper/requirements-lock.txt
+      - run: python -m pip install -r native-helper/requirements-lock.txt
+      - run: python -m unittest discover -s native-helper -p test_helper.py
+      - run: python native-helper/build_helper.py
+      - name: Check packaged audio decoder and VAD
+        run: '& ./dist/native-helper/my-study-aide-helper/my-study-aide-helper.exe --self-test'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helper-zip
+          path: dist/my-study-aide-helper-windows-0.1.5.zip
+  publish:
+    needs: [extension, native-helper]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-zip'
+          merge-multiple: true
+          path: dist
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create v0.1.4-alpha.1 dist/my-study-aide-0.1.4.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.4 alpha" --notes-file RELEASE.md --prerelease
+        run: gh release create v0.1.5-alpha.1 dist/my-study-aide-0.1.5.zip dist/my-study-aide-helper-windows-0.1.5.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.5 alpha" --notes-file RELEASE.md --prerelease
