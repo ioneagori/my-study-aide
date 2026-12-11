@@ -1,5 +1,5 @@
 import {profiles,profileKey} from './asr-config.mjs';
-import {pipeline,env} from '@huggingface/transformers';
+import {pipeline,env,WhisperProcessor,WhisperTokenizer,WhisperFeatureExtractor,AutoModelForSpeechSeq2Seq,AutomaticSpeechRecognitionPipeline} from '@huggingface/transformers';
 import * as ort from 'onnxruntime-web/webgpu';
 import {createSileroDetector} from './silero-vad.mjs';
 import {transcribeSpeech} from './asr-quality.mjs';
@@ -10,7 +10,8 @@ let preparation;
 async function prepare(profile){
   return preparation??= (async()=>{
     const detect=await createSileroDetector(ort,new URL('./models/silero-vad-v5.1.onnx',import.meta.url).href);
-    const recognize=await pipeline('automatic-speech-recognition',profiles[profileKey(profile)].model,{device:'wasm',dtype:'q8',progress_callback:progress=>{if(['progress','ready','initiate'].includes(progress.status))self.postMessage({type:'PROGRESS',file:progress.file||'',progress:progress.progress||0,status:progress.status});}});
+    let selectedModel=profiles[profileKey(profile)].model;const bundle=await fetch(new URL('./models/personal-model.json',import.meta.url)).then(response=>response.ok?response.json():{enabled:false}).catch(()=>({enabled:false}));if(profileKey(profile)==='balanced'&&bundle.enabled){if(bundle.model!=='whisper-base-fire-ko-r1')throw new Error('보정 모델 설정이 올바르지 않습니다.');env.allowLocalModels=true;env.allowRemoteModels=false;env.localModelPath=new URL('./models/',import.meta.url).href;env.useBrowserCache=false;selectedModel=bundle.model;}else{env.allowLocalModels=false;env.allowRemoteModels=true;env.useBrowserCache=true;}
+    const options={device:'wasm',dtype:'q8',progress_callback:progress=>{if(['progress','ready','initiate'].includes(progress.status))self.postMessage({type:'PROGRESS',file:progress.file||'',progress:progress.progress||0,status:progress.status});}};let recognize;if(profileKey(profile)==='balanced'&&bundle.enabled){const folder=new URL('./models/'+selectedModel+'/',import.meta.url);const json=async name=>{const response=await fetch(new URL(name,folder));if(!response.ok)throw new Error('보정 모델 파일을 확인해주세요: '+name);return response.json();};const [model,tokenizerJSON,tokenizerConfig,processorConfig]=await Promise.all([AutoModelForSpeechSeq2Seq.from_pretrained(selectedModel,{...options,local_files_only:true}),json('tokenizer.json'),json('tokenizer_config.json'),json('preprocessor_config.json')]);const tokenizer=new WhisperTokenizer(tokenizerJSON,tokenizerConfig);const processor=new WhisperProcessor({}, {tokenizer,feature_extractor:new WhisperFeatureExtractor(processorConfig)},null);recognize=new AutomaticSpeechRecognitionPipeline({task:'automatic-speech-recognition',model,processor,tokenizer});}else recognize=await pipeline('automatic-speech-recognition',selectedModel,options);
     return {detect,recognize};
   })().catch(error=>{preparation=null;throw error;});
 }

@@ -20,3 +20,15 @@ class HelperTests(unittest.TestCase):
   event=threading.Event();event.set()
   with self.assertRaises(Cancelled):run_job({'url':'https://example.com','jobId':'j'},event,lambda message:None)
 if __name__=='__main__':unittest.main()
+
+class PersonalModelTests(unittest.TestCase):
+ def test_bundled_verified_model_is_selected_only_for_balanced_profile(self):
+  import tempfile
+  from pathlib import Path
+  from helper import recognition_model
+  with tempfile.TemporaryDirectory() as folder:
+   self.assertEqual(recognition_model('balanced',folder),'base')
+   model=Path(folder)/'models'/'whisper-base-fire-ko-ct2';model.mkdir(parents=True)
+   (model/'model.bin').write_bytes(b'test');(model/'config.json').write_text('{}')
+   self.assertEqual(recognition_model('balanced',folder),str(model))
+   self.assertEqual(recognition_model('accurate',folder),'small')

@@ -30,6 +30,6 @@ def main():
      destination=licenses/distribution.metadata['Name']/str(file).replace('..','_');destination.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,destination)
  urllib.request.urlretrieve('https://raw.githubusercontent.com/denoland/deno/v2.9.9/LICENSE.md',licenses/'Deno-MIT.txt')
  shutil.copy2(ROOT/'README.md',app/'README.md')
- shutil.make_archive(str(ROOT.parent/'dist'/'my-study-aide-helper-windows-0.1.5'),'zip',app)
+ shutil.make_archive(str(ROOT.parent/'dist'/'my-study-aide-helper-windows-0.1.8'),'zip',app)
  print('Built local helper package')
 if __name__=='__main__':main()

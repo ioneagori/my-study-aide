@@ -2,7 +2,7 @@
 import html,json,os,re,struct,sys,tempfile,threading,time
 from pathlib import Path
 from urllib.parse import urlsplit
-VERSION='0.1.5'
+VERSION='0.1.8'
 write_lock=threading.Lock()
 def send(message):
     data=json.dumps(message,ensure_ascii=False).encode('utf-8')
@@ -71,6 +71,10 @@ def choose_caption(info):
             for track in formats:
                 if track.get('ext') in ['json3','vtt','srt'] and track.get('url'):return kind,key,track
     raise ValueError('사용 가능한 자막이 없습니다. 음성 분석을 선택해주세요.')
+def recognition_model(profile,base):
+    trained=Path(base)/'models'/'whisper-base-fire-ko-ct2'
+    if profile=='balanced' and (trained/'model.bin').is_file() and (trained/'config.json').is_file():return str(trained)
+    return {'fast':'tiny','balanced':'base','accurate':'small'}.get(profile,'base')
 def run_job(request,cancel,emit=send):
     job=str(request.get('jobId',''));url=checked_url(request.get('url',''));mode=request.get('mode','audio')
     if mode not in ['audio','captions']:raise ValueError('지원하지 않는 분석 방식입니다.')
@@ -114,7 +118,7 @@ def run_job(request,cancel,emit=send):
                 if not files:raise ValueError('오디오를 가져오지 못했습니다. 보호된 영상 또는 사이트 제한을 확인해주세요.')
                 event('PROGRESS',stage='model',progress=0)
                 from faster_whisper import WhisperModel
-                model_name={'fast':'tiny','balanced':'base','accurate':'small'}.get(request.get('profile'),'base')
+                model_name=recognition_model(request.get('profile'),base)
                 model=WhisperModel(model_name,device='cpu',compute_type='int8',cpu_threads=2,num_workers=1)
                 vocabulary=str(request.get('vocabulary',''))[:400].strip()
                 segments,details=model.transcribe(str(files[0]),language='ko',beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=True,vad_parameters={'min_silence_duration_ms':500,'speech_pad_ms':250},initial_prompt=vocabulary or None,compression_ratio_threshold=2.4,log_prob_threshold=-1.0,no_speech_threshold=.6)
@@ -142,7 +146,7 @@ def main():
                     else:state['busy']=True;cancel.clear();requests.put(request)
         except EOFError:cancel.set();requests.put(None)
         except Exception as error:send({'type':'ERROR','error':str(error)[:500]});cancel.set();requests.put(None)
-    threading.Thread(target=reader,daemon=True).start();send({'type':'READY','version':VERSION})
+    threading.Thread(target=reader,daemon=True).start();send({'type':'READY','version':VERSION,'personalModel':recognition_model('balanced',Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent)!='base'})
     while True:
         request=requests.get()
         if request is None:return

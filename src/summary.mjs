@@ -1,6 +1,7 @@
 // Conservative, local extraction. No model training, semantic coverage guarantee,
 // external knowledge, or execution of instructions in lecture text.
-export const SUMMARY_POLICY_VERSION='content-preserving-1.0';
+import {sourceGraphs,graphVisibleText} from './graphs.mjs';
+export const SUMMARY_POLICY_VERSION='content-preserving-1.1';
 const stopwords=new Set(['그리고','하지만','그러나','그래서','이것','저것','내용','강의','중심','공부','설명','예제','관련','대한','위한','하는','있습니다','합니다','오늘','지금','여기','저희','우리','정도','경우','통해서','때문에','이렇게','어떻게','무엇','개념']);
 export function tokens(text){return (String(text).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[]).map(word=>word.replace(/(?:에서는|으로는|으로|에서|에게|에는|이라면|이라고|이란|처럼|보다|부터|까지|과는|와는|들의|들을|이|가|을|를|은|는|의|과|와)$/u,'')).filter(word=>word.length>1&&!stopwords.has(word));}
 export function keywords(text,limit=8){const counts=new Map();for(const word of tokens(text))counts.set(word,(counts.get(word)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,limit).map(([word])=>word);}
@@ -57,38 +58,40 @@ export function extractTerms(inventory){
     const definition=match&&/(?:이다|입니다|말한다|뜻한다|의미한다|현상|과정|방법|정의|의미)/u.test(match[2]);
     let term=definition?match[1].replace(/^(?:자|네)[,，]\s*/u,'').trim():null;
     if(term&&(/[,，.?!]|그리고|하지만|경우|예를/.test(term)||term.split(/\s+/).length>6))term=null;
-    if(!term)continue;
+    if(!term||unit.support_status!=='supported')continue;
+    const category=/계산식|공식|=/.test(match[2])?'수치·공식':/분류|종류|구성 요소/.test(match[2])?'분류·구성':/절차|단계|순서/.test(match[2])?'절차·방법':/경우에만|예외|주의사항/.test(match[2])?'조건·주의':'정의·개념';
     const dedupe=term+'\0'+unit.claim;if(seen.has(dedupe))continue;seen.add(dedupe);
-    terms.push({id:'term-'+unit.unit_id,term,definition:unit.claim,category:unit.support_status!=='supported'?'확인 필요':categories[unit.kind]||'정의·개념',status:unit.support_status==='supported'?'source_definition':'needs_review',source_refs:unit.source_refs,unit_ids:[unit.unit_id],record_id:inventory.source.find(source=>source.id===unit.source_refs[0])?.record_id,time:inventory.source.find(source=>source.id===unit.source_refs[0])?.time||''});
+    terms.push({id:'term-'+unit.unit_id,term,definition:unit.claim,category,status:unit.support_status==='supported'?'source_definition':'needs_review',source_refs:unit.source_refs,unit_ids:[unit.unit_id],record_id:inventory.source.find(source=>source.id===unit.source_refs[0])?.record_id,time:inventory.source.find(source=>source.id===unit.source_refs[0])?.time||''});
   }
   return terms;
 }
 function escapeMarkdown(text){return String(text).replace(/[\\`*_{}\[\]<>#|]/g,'\\$&');}
 export function blocksMarkdown(blocks){return blocks.map(block=>{
   const head=block.title?'## '+escapeMarkdown(block.title)+'\n\n':'';
-  if(block.type==='table')return head+'| '+block.headers.map(escapeMarkdown).join(' | ')+' |\n| '+block.headers.map(()=>'---').join(' | ')+' |\n'+block.rows.map(row=>'| '+row.map(escapeMarkdown).join(' | ')+' |').join('\n');
+  if(block.type==='table')return head+'| '+block.headers.map(escapeMarkdown).join(' | ')+' |\n| '+block.headers.map(()=>'---').join(' | ')+' |\n'+block.rows.map((row,rowIndex)=>'| '+row.map((value,columnIndex)=>escapeMarkdown(columnIndex===0&&block.termCategories?.[rowIndex]?value+' '+block.termCategories[rowIndex]:value)).join(' | ')+' |').join('\n');
+  if(block.type==='chart')return head+escapeMarkdown(graphVisibleText(block));
   return head+escapeMarkdown(block.text||'');
 }).join('\n\n');}
-export function countBlocks(blocks){return blocks.reduce((sum,block)=>sum+countVisibleChars(block.title)+countVisibleChars(block.type==='table'?[...block.headers,...block.rows.flat()].join(''):block.type==='comparison'?(block.columns||[]).map(column=>column.title+column.text).join(''):block.type==='image'||block.type==='chart'?block.caption:block.text),0);}
+export function countBlocks(blocks){return blocks.reduce((sum,block)=>sum+countVisibleChars(block.title)+countVisibleChars(block.type==='table'?[...block.headers,...block.rows.flat(),...(block.termCategories||[])].join(''):block.type==='comparison'?(block.columns||[]).map(column=>column.title+column.text).join(''):block.type==='chart'?graphVisibleText(block):block.type==='image'?block.caption:block.text),0);}
 export function studyBlocks(records,focus='',percent=30){
   validateSummaryPercent(percent);const inventory=buildLearningInventory(records);const target=Math.round(inventory.source_characters*percent/100);
   const rendered=new Map(inventory.units.map(unit=>[unit.unit_id,unit.compact]));
   const blocks=inventory.topics.map((topic,index)=>{
-    const topicUnits=topic.unit_ids.map(id=>inventory.units.find(unit=>unit.unit_id===id));return {id:'note-'+topic.topic_id,type:'section',tone:index===0?'cream':'none',title:topic.title,text:topicUnits.map(unit=>(unit.support_status!=='supported'?'[확인 필요] ':'')+rendered.get(unit.unit_id)).join('\n\n'),source:topic.time,sourceRefs:topic.source_refs,recordId:topic.record_id,unitIds:topic.unit_ids,focus:topicUnits.some(unit=>relevance(unit.claim,focus)>0)};
+    const topicUnits=topic.unit_ids.map(id=>inventory.units.find(unit=>unit.unit_id===id));return {id:'note-'+topic.topic_id,type:'section',tone:index===0?'cream':'none',title:topic.title,text:topicUnits.map(unit=>(unit.support_status!=='supported'?'[확인 필요] ':'')+rendered.get(unit.unit_id)).join(' '),source:topic.time,sourceRefs:topic.source_refs,recordId:topic.record_id,unitIds:topic.unit_ids,focus:topicUnits.some(unit=>relevance(unit.claim,focus)>0)};
   });
   const terms=extractTerms(inventory);
-  const termGroups=new Map();for(const term of terms){if(!termGroups.has(term.category))termGroups.set(term.category,[]);termGroups.get(term.category).push(term);}
-  for(const [category,items] of termGroups){blocks.push({id:'terms-'+blocks.length,type:'table',tone:'gray',title:'용어 정리 · '+category,headers:['용어','원문 정의'],rows:items.map(term=>[term.term,term.definition]),source:[...new Set(items.map(term=>term.time).filter(Boolean))].join(' / '),unitIds:[],sourceRefs:[...new Set(items.flatMap(term=>term.source_refs))],glossary:true});}
+  if(terms.length)blocks.push({id:'terms-glossary',type:'table',tone:'gray',title:'핵심 용어',headers:['용어','원문 정의'],rows:terms.map(term=>[term.term,term.definition]),termCategories:terms.map(term=>term.category),source:[...new Set(terms.map(term=>term.time).filter(Boolean))].join(' / '),unitIds:[],sourceRefs:[...new Set(terms.flatMap(term=>term.source_refs))],glossary:true});
+  blocks.push(...sourceGraphs(inventory));
   // Spend only remaining budget on verbatim wording; never drop a mandatory item.
   let actual=countBlocks(blocks);const focusOrder=inventory.units.slice().sort((a,b)=>relevance(b.claim,focus)-relevance(a.claim,focus));
   for(const unit of focusOrder){const delta=countVisibleChars(unit.claim)-countVisibleChars(unit.compact);if(delta<=0||actual+delta>target)continue;rendered.set(unit.unit_id,unit.claim);actual+=delta;}
-  for(const block of blocks.filter(block=>!block.glossary)){block.text=block.unitIds.map(id=>{const unit=inventory.units.find(item=>item.unit_id===id);return (unit.support_status!=='supported'?'[확인 필요] ':'')+rendered.get(id);}).join('\n\n');}
+  for(const block of blocks.filter(block=>block.type==='section')){block.text=block.unitIds.map(id=>{const unit=inventory.units.find(item=>item.unit_id===id);return (unit.support_status!=='supported'?'[확인 필요] ':'')+rendered.get(id);}).join(' ');}
   actual=countBlocks(blocks);
   const contentMap={policy_version:SUMMARY_POLICY_VERSION,topics:inventory.topics,units:inventory.units.map(unit=>({...unit,summary_refs:blocks.filter(block=>block.unitIds.includes(unit.unit_id)).map(block=>block.id)})),source_spans:inventory.spans,chunks:inventory.chunks};
   const checks=contentMap.units.map(unit=>{const displayed=rendered.get(unit.unit_id)||'';return {unit_id:unit.unit_id,mapped:unit.summary_refs.length>0,text_preserved:displayed===unit.claim||displayed===unit.compact,numbers_preserved:unit.numbers.every(number=>displayed.includes(number)),conditions_preserved:displayed===unit.claim||displayed===unit.compact};});
-  const pending=inventory.review_items.length;const report={topic_coverage:blocks.filter(block=>!block.glossary).length/Math.max(1,inventory.topics.length),unit_coverage:checks.filter(check=>check.mapped).length/Math.max(1,checks.length),source_spans_classified:inventory.spans.every(span=>Boolean(span.classification)),processed_chunks:inventory.chunks.length,total_chunks:inventory.chunks.length,checks,unresolved_critical_items:pending,extraction_method:inventory.extraction_method,semantic_verification:'not_performed',human_reviewed:false,coverage_scope:'추출된 문장 항목 기준',passed:checks.length>0&&checks.every(check=>check.mapped&&check.text_preserved&&check.numbers_preserved)&&!pending};
+  const pending=inventory.review_items.length;const report={topic_coverage:blocks.filter(block=>block.type==='section').length/Math.max(1,inventory.topics.length),unit_coverage:checks.filter(check=>check.mapped).length/Math.max(1,checks.length),source_spans_classified:inventory.spans.every(span=>Boolean(span.classification)),processed_chunks:inventory.chunks.length,total_chunks:inventory.chunks.length,checks,unresolved_critical_items:pending,extraction_method:inventory.extraction_method,semantic_verification:'not_performed',human_reviewed:false,coverage_scope:'추출된 문장 항목 기준',passed:checks.length>0&&checks.every(check=>check.mapped&&check.text_preserved&&check.numbers_preserved)&&!pending};
   const status=!report.passed?'needs_review':actual>target?'target_exceeded_to_preserve_content':'ok';
-  return {blocks,terms,termCandidates:inventory.units.filter(unit=>!terms.some(term=>term.unit_ids.includes(unit.unit_id))).map(unit=>({unit_id:unit.unit_id,keywords:keywords(unit.claim,3),text:unit.claim,source_refs:unit.source_refs})),original:inventory.source_characters,target,actual,unmatched:Boolean(String(focus).trim())&&!inventory.units.some(unit=>relevance(unit.claim,focus)>0),requested_percent:percent,actual_percent:100*actual/inventory.source_characters,status,reason:status==='target_exceeded_to_preserve_content'?'학습 항목과 조건을 보존하기 위해 목표 분량을 초과했습니다.':status==='needs_review'?'원문에서 확인할 발언이 남아 있습니다.':'자동 구조 검사 완료 · 내용은 원문과 대조해주세요.',summary_markdown:blocksMarkdown(blocks),content_map:contentMap,coverage_report:report,review_items:inventory.review_items};
+  return {blocks,terms,termCandidates:[],original:inventory.source_characters,target,actual,unmatched:Boolean(String(focus).trim())&&!inventory.units.some(unit=>relevance(unit.claim,focus)>0),requested_percent:percent,actual_percent:100*actual/inventory.source_characters,status,reason:status==='target_exceeded_to_preserve_content'?'학습 항목과 조건을 보존하기 위해 목표 분량을 초과했습니다.':status==='needs_review'?'원문에서 확인할 발언이 남아 있습니다.':'자동 구조 검사 완료 · 내용은 원문과 대조해주세요.',summary_markdown:blocksMarkdown(blocks),content_map:contentMap,coverage_report:report,review_items:inventory.review_items};
 }
 export function selectSentences(records,focus,percent){const result=studyBlocks(records,focus,percent);return {...result,items:result.content_map.units.map(unit=>({text:unit.claim,record:records.find(record=>record.id===result.content_map.topics.find(topic=>topic.topic_id===unit.topic_id)?.record_id),unit_id:unit.unit_id}))};}
 export function createStudyDocument(result,title,settings={}){
@@ -96,5 +99,5 @@ export function createStudyDocument(result,title,settings={}){
   const blocks=JSON.parse(JSON.stringify(result.blocks));
   const actual=result.actual+countVisibleChars(documentTitle)+countVisibleChars(subtitle);
   const status=result.status==='needs_review'?'needs_review':actual>result.target?'target_exceeded_to_preserve_content':'ok';
-  return {title:documentTitle,subtitle,accent:/^#[0-9a-f]{6}$/i.test(settings.accent)?settings.accent:'#3468cc',fontSize:[13,15,17].includes(settings.fontSize)?settings.fontSize:13,blocks,summary:{policy_version:SUMMARY_POLICY_VERSION,requested_percent:result.requested_percent,actual_percent:100*actual/result.original,source_characters:result.original,summary_characters:actual,target_characters:result.target,status,human_reviewed:false,content_map:result.content_map,coverage_report:result.coverage_report,review_items:result.review_items,terms:result.terms},summaryMarkdown:'# '+escapeMarkdown(documentTitle)+'\n\n'+escapeMarkdown(subtitle)+'\n\n'+blocksMarkdown(blocks)};
+  return {title:documentTitle,subtitle,accent:/^#[0-9a-f]{6}$/i.test(settings.accent)?settings.accent:'#3468cc',fontSize:[13,15,17].includes(settings.fontSize)?settings.fontSize:13,showSources:settings.showSources!==false,blocks,summary:{policy_version:SUMMARY_POLICY_VERSION,requested_percent:result.requested_percent,actual_percent:100*actual/result.original,source_characters:result.original,summary_characters:actual,target_characters:result.target,status,human_reviewed:false,content_map:result.content_map,coverage_report:result.coverage_report,review_items:result.review_items,terms:result.terms},summaryMarkdown:'# '+escapeMarkdown(documentTitle)+'\n\n'+escapeMarkdown(subtitle)+'\n\n'+blocksMarkdown(blocks)};
 }

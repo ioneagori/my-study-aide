@@ -5,7 +5,7 @@
 3. 연결 버튼을 누르고 확장프로그램에서 연결 확인을 누릅니다.
 4. 음성 분석 또는 자막 분석을 선택해 영상 링크를 분석합니다. 재생은 필요하지 않습니다.
 
-Windows x64용입니다. Python을 따로 설치할 필요가 없습니다. 파일은 사용자 LocalAppData/MyStudyAideHelper/0.1.5에 복사되고 Chrome/Edge의 사용자별 Native Messaging 등록만 추가합니다. 연결 해제 버튼은 등록만 제거하며 강의 자료는 유지됩니다.
+Windows x64용입니다. Python을 따로 설치할 필요가 없습니다. 파일은 사용자 LocalAppData/MyStudyAideHelper/0.1.8에 복사되고 Chrome/Edge의 사용자별 Native Messaging 등록만 추가합니다. 연결 해제 버튼은 등록만 제거하며 강의 자료는 유지됩니다.
 
 yt-dlp, faster-whisper, CTranslate2, Silero VAD, Deno 등 무료 오픈소스를 사용합니다. 모델은 첫 음성 분석 시 내려받아 PC에 캐시합니다. 유료 AI API나 자체 전사 서버를 사용하지 않습니다. 링크 서비스와 모델 호스팅 서비스에는 일반 다운로드 요청이 발생합니다.
 
