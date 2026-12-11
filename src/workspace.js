@@ -158,8 +158,9 @@ import {captureClient} from './capture-client.mjs';
     let entry=archive.find(item=>item.id===snapshot.id);
     if(!entry){entry={id:snapshot.id,title:snapshot.title,sample:false,document:blankDocument(snapshot.title),records:[],topic:'',ratio:state.ratio,recordingSessionId:snapshot.id};archive.unshift(entry);}
     entry.records=JSON.parse(JSON.stringify(snapshot.records||[]));entry.updatedAt=new Date().toISOString();
+    const changesLecture=state.activeId!==snapshot.id;
     const adopt=force||captureRequested||state.activeId===snapshot.id||(initial&&!initialCaptureSync&&snapshot.recording&&state.mode==='record');
-    if(adopt){if(state.activeId!==snapshot.id){upsertCurrent();state.activeId=snapshot.id;doc=JSON.parse(JSON.stringify(entry.document));state.topic=entry.topic||'';state.appliedTopic=entry.appliedTopic||'';state.ratio=normalizeRatio(entry.ratio);state.appliedRatio=normalizeRatio(entry.appliedRatio??entry.ratio);history.length=0;}records=JSON.parse(JSON.stringify(entry.records));originalLength=records.reduce((sum,record)=>sum+record.text.length,0);state.selectedSource=null;apps.forEach(app=>{app.querySelector('.lf-rec-top strong').textContent=entry.title;renderTranscript(app);renderOutput(app);renderEditor(app);});renderSettings();}
+    if(adopt){if(state.activeId!==snapshot.id){upsertCurrent();state.activeId=snapshot.id;doc=JSON.parse(JSON.stringify(entry.document));state.topic=entry.topic||'';state.appliedTopic=entry.appliedTopic||'';state.ratio=normalizeRatio(entry.ratio);state.appliedRatio=normalizeRatio(entry.appliedRatio??entry.ratio);history.length=0;}records=JSON.parse(JSON.stringify(entry.records));originalLength=records.reduce((sum,record)=>sum+record.text.length,0);state.selectedSource=null;apps.forEach(app=>{app.querySelector('.lf-rec-top strong').textContent=entry.title;renderTranscript(app);renderOutput(app);if(changesLecture)renderEditor(app);});renderSettings();renderHints();}
     state.recording=Boolean(snapshot.recording);initialCaptureSync=true;persist();recordingStatus();
   }
   const capture=captureClient(applyCapture);

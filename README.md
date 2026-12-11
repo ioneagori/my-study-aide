@@ -6,7 +6,7 @@
 
 ## 설치
 
-1. [최신 공개 배포](https://github.com/ioneagori/my-study-aide/releases/tag/v0.1.0-alpha.1)에서 `my-study-aide-0.1.0.zip`을 다운로드합니다.
+1. [최신 공개 배포](https://github.com/ioneagori/my-study-aide/releases/tag/v0.1.1-alpha.1)에서 `my-study-aide-0.1.1.zip`을 다운로드합니다.
 2. ZIP을 폴더에 압축 해제합니다. ZIP 자체를 브라우저에 설치하는 방식이 아닙니다.
 3. Chrome에서 `chrome://extensions` 또는 Edge에서 `edge://extensions`를 엽니다.
 4. **개발자 모드**를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 선택합니다.

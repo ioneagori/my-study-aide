@@ -1,10 +1,10 @@
-# My Study Aide 0.1.0 alpha
+# My Study Aide 0.1.1 alpha
 
 누구나 다운로드할 수 있는 무료 오픈소스 Chrome·Edge 데스크톱 확장프로그램의 첫 알파 배포입니다.
 
 ## 설치
 
-아래 `my-study-aide-0.1.0.zip` 파일을 받아 압축을 해제한 뒤 Chrome/Edge 확장프로그램 화면에서 개발자 모드를 켜고 **압축해제된 확장 프로그램 로드**로 설치하세요. `manifest.json`이 들어 있는 폴더를 선택합니다.
+아래 `my-study-aide-0.1.1.zip` 파일을 받아 압축을 해제한 뒤 Chrome/Edge 확장프로그램 화면에서 개발자 모드를 켜고 **압축해제된 확장 프로그램 로드**로 설치하세요. `manifest.json`이 들어 있는 폴더를 선택합니다.
 
 ## 포함 기능
 
