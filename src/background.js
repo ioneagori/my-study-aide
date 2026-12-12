@@ -1,3 +1,5 @@
+import {localSummaryClient} from './local-summary.mjs';
+import {localStudyDocument} from './local-generation.mjs';
 import {nativeAnalysis} from './native-analysis.mjs';
 import {studyWindowController} from './study-window.mjs';
 
@@ -6,7 +8,10 @@ async function savedStatus(){const snapshot=(await chrome.storage.local.get('liv
 async function ensureOffscreen(){const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[chrome.runtime.getURL('offscreen.html')]});if(contexts.length)return;if(!creating)creating=chrome.offscreen.createDocument({url:'offscreen.html',reasons:['USER_MEDIA','WORKERS','BLOBS'],justification:'강의 오디오를 녹음하고 기기 안에서 음성을 텍스트로 변환합니다.'}).finally(()=>{creating=null;});await creating;}
 chrome.action.onClicked.addListener(tab=>{if(tab.id)chrome.storage.session.set({captureTabId:tab.id,captureWindowId:tab.windowId});openStudyWindow('mini').catch(console.error);});
 
+const autoSummarizer=localSummaryClient(chrome);
 async function request(message,sender={}){
+  if(message.type==='GENERATE_AUTOMATIC'){const generated=await localStudyDocument(message.records,message.title,message.generation||{},autoSummarizer);return {ok:true,...generated};}
+  if(message.type==='CANCEL_GENERATION'){autoSummarizer.cancel();return {ok:true};}
   if(message.type==='OPEN_WINDOW')return openStudyWindow(message.mode);
   if(message.type==='METER'){chrome.runtime.sendMessage({namespace,to:'ui',type:'METER',sessionId:message.sessionId,bands:message.bands}).catch(()=>{});return {ok:true};}
   if(message.type==='CHECK_HELPER')return analysis.check();

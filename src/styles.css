@@ -218,7 +218,7 @@
 #lecture-flow-designs .msa-source-toggle input{width:14px;height:14px;accent-color:var(--lf-blue)}
 #lecture-flow-designs .lf-document .lf-doc-table{width:auto;max-width:100%;table-layout:auto}
 #lecture-flow-designs .lf-document .lf-doc-table th,#lecture-flow-designs .lf-document .lf-doc-table td{padding:8px 10px;white-space:normal;overflow-wrap:break-word}
-#lecture-flow-designs .lf-document .lf-doc-table th:first-child,#lecture-flow-designs .lf-document .lf-doc-table td:first-child{width:1%;min-width:70px;white-space:nowrap}
+#lecture-flow-designs .lf-document .lf-doc-table th:first-child,#lecture-flow-designs .lf-document .lf-doc-table td:first-child{width:1%;min-width:70px;white-space:normal;overflow-wrap:anywhere}
 #lecture-flow-designs .lf-document .lf-doc-table th:last-child,#lecture-flow-designs .lf-document .lf-doc-table td:last-child{min-width:110px}
 #lecture-flow-designs .lf-document .lf-doc-table [contenteditable]{white-space:normal}
 #lecture-flow-designs .lf-document .lf-doc-block-text{white-space:pre-line}
@@ -240,3 +240,43 @@
 #lecture-flow-designs .msa-table-term{flex-wrap:nowrap}#lecture-flow-designs .lf-doc-table[data-wide-first=true] .msa-table-term{flex-wrap:wrap}
 
 #lecture-flow-designs .msa-table-term{min-width:max-content}#lecture-flow-designs .lf-doc-table[data-wide-first=true] .msa-table-term{min-width:0}
+
+#lecture-flow-designs .lf-content-group .lf-panel{padding:24px}
+#lecture-flow-designs .lf-results>.lf-panel{height:clamp(520px,70vh,780px)}
+#lecture-flow-designs .lf-transcript{display:block!important;padding:0 4px}
+#lecture-flow-designs .msa-transcript-paragraph{padding:0 0 24px;margin:0;background:transparent}
+#lecture-flow-designs .msa-paragraph-time{font-size:11px;font-variant-numeric:tabular-nums;line-height:1.5;min-height:24px;padding:2px 7px;border-radius:6px;background:var(--lf-inset);color:var(--lf-muted);margin-bottom:7px}
+#lecture-flow-designs .msa-paragraph-text{font-size:15px;line-height:1.85;letter-spacing:-.15px;color:var(--lf-ink);margin:0;word-break:keep-all;overflow-wrap:anywhere}
+#lecture-flow-designs .msa-spoken-segment{border-radius:4px;cursor:pointer}
+#lecture-flow-designs .msa-playing-text,#lecture-flow-designs .msa-spoken-segment[data-selected=true]{background:var(--lf-selection);color:var(--lf-ink)}
+#lecture-flow-designs .msa-review-note{font-size:12px;padding:12px 14px;background:var(--lf-inset);border-radius:12px;line-height:1.7}
+#lecture-flow-designs .msa-summary-editor{width:100%;flex:1;min-height:380px;resize:vertical;background:transparent!important;padding:0!important;color:var(--lf-ink);font:400 15px/1.9 Pretendard,sans-serif;letter-spacing:-.15px;word-break:keep-all}
+#lecture-flow-designs .lf-output:has(.msa-summary-editor){display:flex;flex-direction:column;gap:12px}
+#lecture-flow-designs .msa-summary-state{font-size:11px;color:var(--lf-muted)}
+#lecture-flow-designs .msa-term-form{display:grid;gap:8px;padding-top:12px}
+#lecture-flow-designs .msa-term-form input,#lecture-flow-designs .msa-term-form textarea{background:var(--lf-paper);border-radius:12px;padding:10px 12px;width:100%;font-size:13px}
+#lecture-flow-designs .msa-term-form textarea{min-height:70px}
+#lecture-flow-designs .msa-archive-audio{flex:none;padding:12px 14px;margin:0 0 18px;background:var(--lf-paper);border-radius:16px}
+#lecture-flow-designs .msa-playback-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px}
+#lecture-flow-designs .msa-playback-controls button,#lecture-flow-designs .msa-playback-controls select{background:var(--lf-inset);border-radius:8px;padding:6px 9px;min-height:30px}
+#lecture-flow-designs .msa-playback-controls [aria-pressed=true]{background:var(--lf-selection);color:var(--lf-blue-text)}
+#lecture-flow-designs [data-audio-range]{width:100%;margin-top:10px;accent-color:var(--lf-blue)}
+#lecture-flow-designs [data-audio-message]{font-size:11px;color:var(--lf-muted);line-height:1.5;margin:5px 0 0}
+#lecture-flow-designs .lf-app:has(.lf-editor:not([hidden])){overflow:visible}
+#lecture-flow-designs .lf-edit-toolbar{position:sticky;top:12px;z-index:25;background:var(--lf-card);box-shadow:0 8px 28px #0000000b;backdrop-filter:blur(16px)}
+#lecture-flow-designs .msa-sparkle{flex:none;display:block}
+#lecture-flow-designs .msa-asr-setting{display:none!important}
+@container lf-page (max-width:700px){#lecture-flow-designs .lf-results>.lf-panel{height:560px}#lecture-flow-designs .msa-paragraph-text,#lecture-flow-designs .msa-summary-editor{font-size:15px}}
+@media print{#lecture-flow-designs .lf-edit-toolbar{display:none!important}}
+
+#lecture-flow-designs .msa-summary-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}#lecture-flow-designs .msa-summary-actions button{font-size:11px!important;padding:5px 8px}
+
+#lecture-flow-designs [data-audio-range]{appearance:none;height:4px;background:var(--lf-inset);border-radius:8px;cursor:pointer;padding:0}
+#lecture-flow-designs [data-audio-range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:var(--lf-blue);border-radius:50%}
+
+#lecture-flow-designs .msa-summary-editor{min-height:0;resize:none;height:100%;overflow:auto}
+#lecture-flow-designs .lf-output:has(.msa-summary-editor){overflow:hidden}
+#lecture-flow-designs .lf-config-heading:has([data-summary-cancel]){flex-wrap:wrap}
+
+#lecture-flow-designs .msa-model-hint{font-size:11px;color:var(--lf-muted);margin:8px 0 0;line-height:1.5}
+#lecture-flow-designs [data-settings-status] a{display:inline-flex;text-decoration:none;margin:0 8px 0 4px}

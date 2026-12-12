@@ -7,7 +7,7 @@ export function sourceGraphs(inventory){
   graphs.push({id:'source-overfit-graph',type:'chart',chartKind:'overfitting',tone:'none',title:'훈련과 검증으로 읽는 과적합',caption:'원문 설명을 돕는 개념도 · 실제 측정값이 아닙니다.',source:[...new Set(inventory.source.filter(source=>related.some(unit=>unit.source_refs.includes(source.id))).map(source=>source.time))].filter(Boolean).join(' / '),sourceRefs:[...new Set(related.flatMap(unit=>unit.source_refs))],unitIds:[],illustrative:true});
  }
  for(const unit of inventory.units){
-  if(unit.support_status!=='supported')continue;
+  if(unit.support_status!=='supported'||/암기|외우|비유|생각하시라고|먹방|기억법/.test(unit.claim))continue;
   const pairs=[...unit.claim.matchAll(/([\p{L}\p{N}·]{1,18})\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(몰|mol|%|kg|명|개|초|분)(?:의|이|가|을|를|은|는)?(?=[,，·\s.]|$)/gu)].filter(match=>!['연료','산소','기준','약','총'].includes(match[1]));
   const units=[...new Set(pairs.map(match=>match[3]))];
   if(pairs.length<2||pairs.length>8||units.length!==1||new Set(pairs.map(match=>match[1])).size!==pairs.length)continue;

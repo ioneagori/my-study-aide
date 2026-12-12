@@ -1,8 +1,8 @@
 """Local-only Native Messaging host. No web server, cookies, or paid API."""
-import html,json,os,re,struct,sys,tempfile,threading,time
+import base64,html,json,os,re,struct,sys,tempfile,threading,time
 from pathlib import Path
 from urllib.parse import urlsplit
-VERSION='0.1.8'
+VERSION='0.1.9'
 write_lock=threading.Lock()
 def send(message):
     data=json.dumps(message,ensure_ascii=False).encode('utf-8')
@@ -72,10 +72,25 @@ def choose_caption(info):
                 if track.get('ext') in ['json3','vtt','srt'] and track.get('url'):return kind,key,track
     raise ValueError('사용 가능한 자막이 없습니다. 음성 분석을 선택해주세요.')
 def recognition_model(profile,base):
-    trained=Path(base)/'models'/'whisper-base-fire-ko-ct2'
+    new=Path(base)/'models'/'whisper-base-ko-lectures-ct2'
+    trained=new if (new/'model.bin').is_file() and (new/'config.json').is_file() else Path(base)/'models'/'whisper-base-fire-ko-ct2'
     if profile=='balanced' and (trained/'model.bin').is_file() and (trained/'config.json').is_file():return str(trained)
     return {'fast':'tiny','balanced':'base','accurate':'small'}.get(profile,'base')
-def run_job(request,cancel,emit=send):
+class AudioAcks:
+    def __init__(self):self.condition=threading.Condition();self.job=None;self.index=-1
+    def begin(self,job):
+        with self.condition:self.job=job;self.index=-1
+    def confirm(self,job,index):
+        with self.condition:
+            if job==self.job and index==self.index+1:self.index=index;self.condition.notify_all()
+    def wait(self,job,index,cancel):
+        deadline=time.monotonic()+30
+        with self.condition:
+            while self.job==job and self.index<index:
+                if cancel.is_set():raise Cancelled()
+                if time.monotonic()>deadline:raise RuntimeError('녹음 보관 응답이 지연됐습니다. 다시 시도해주세요.')
+                self.condition.wait(.2)
+def run_job(request,cancel,emit=send,acks=None):
     job=str(request.get('jobId',''));url=checked_url(request.get('url',''));mode=request.get('mode','audio')
     if mode not in ['audio','captions']:raise ValueError('지원하지 않는 분석 방식입니다.')
     def event(kind,**fields):
@@ -116,12 +131,23 @@ def run_job(request,cancel,emit=send):
                 event('PROGRESS',stage='download',progress=0);info=downloader.process_ie_result(info,download=True)
                 files=[file for file in Path(directory).glob('audio.*') if file.suffix not in ['.part','.ytdl']]
                 if not files:raise ValueError('오디오를 가져오지 못했습니다. 보호된 영상 또는 사이트 제한을 확인해주세요.')
+                if request.get('saveAudio') is True:
+                    import mimetypes
+                    mime=mimetypes.guess_type(str(files[0]))[0] or 'audio/mp4';count=0
+                    with files[0].open('rb') as audio:
+                        while True:
+                            data=audio.read(384*1024)
+                            if not data:break
+                            event('AUDIO_CHUNK',index=count,mimeType=mime,data=base64.b64encode(data).decode('ascii'))
+                            if acks:acks.wait(job,count,cancel)
+                            count+=1
+                    event('AUDIO_READY',chunks=count,mimeType=mime,duration=info.get('duration') or 0)
                 event('PROGRESS',stage='model',progress=0)
                 from faster_whisper import WhisperModel
                 model_name=recognition_model(request.get('profile'),base)
                 model=WhisperModel(model_name,device='cpu',compute_type='int8',cpu_threads=2,num_workers=1)
                 vocabulary=str(request.get('vocabulary',''))[:400].strip()
-                segments,details=model.transcribe(str(files[0]),language='ko',beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=True,vad_parameters={'min_silence_duration_ms':500,'speech_pad_ms':250},initial_prompt=vocabulary or None,compression_ratio_threshold=2.4,log_prob_threshold=-1.0,no_speech_threshold=.6)
+                segments,details=model.transcribe(str(files[0]),language='ko',beam_size=5,temperature=0,condition_on_previous_text=False,no_repeat_ngram_size=8,max_new_tokens=256,vad_filter=True,vad_parameters={'min_silence_duration_ms':500,'speech_pad_ms':250},initial_prompt=vocabulary or None,compression_ratio_threshold=2.4,log_prob_threshold=-1.0,no_speech_threshold=.6)
                 for segment in segments:
                     event('PROGRESS',stage='transcribe',progress=min(99,round(segment.end/max(1,details.duration)*100)))
                     if segment.compression_ratio>2.4 or segment.avg_logprob<-1.2:event('WARNING',start=segment.start,reason='반복 또는 낮은 신뢰도의 음성 구간입니다.')
@@ -135,23 +161,36 @@ def main():
         msvcrt.setmode(sys.stdin.fileno(),os.O_BINARY);msvcrt.setmode(sys.stdout.fileno(),os.O_BINARY)
     # Initialize native numerical DLLs before the blocking stdin reader on Windows.
     import faster_whisper
-    requests=queue.Queue();cancel=threading.Event();state={'busy':False}
+    requests=queue.Queue();cancel=threading.Event();acks=AudioAcks();state={'busy':False}
     def reader():
         try:
             while True:
                 request=read_message(sys.stdin.buffer)
                 if request.get('type')=='CANCEL':cancel.set()
-                elif request.get('type')=='ANALYZE':
+                elif request.get('type')=='AUDIO_ACK':acks.confirm(request.get('jobId'),request.get('index'))
+                elif request.get('type') in ['ANALYZE','SUMMARIZE']:
                     if state['busy']:send({'type':'ERROR','jobId':request.get('jobId'),'error':'이미 분석 중입니다.'})
-                    else:state['busy']=True;cancel.clear();requests.put(request)
+                    else:state['busy']=True;cancel.clear();acks.begin(request.get('jobId'));requests.put(request)
         except EOFError:cancel.set();requests.put(None)
         except Exception as error:send({'type':'ERROR','error':str(error)[:500]});cancel.set();requests.put(None)
-    threading.Thread(target=reader,daemon=True).start();send({'type':'READY','version':VERSION,'personalModel':recognition_model('balanced',Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent)!='base'})
+    from local_summary import available as summary_available,runtime_available,SummaryEngine
+    base=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent
+    summary_engine=None
+    threading.Thread(target=reader,daemon=True).start();send({'type':'READY','version':VERSION,'summaryRuntime':runtime_available(base),'summaryModel':summary_available(base),'personalModel':recognition_model('balanced',Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent)!='base'})
     while True:
         request=requests.get()
-        if request is None:return
-        try:run_job(request,cancel)
-        except Cancelled:send({'type':'CANCELLED','jobId':request.get('jobId')})
+        if request is None:
+            if summary_engine:summary_engine.close()
+            return
+        try:
+            if request.get('type')=='SUMMARIZE':
+                if summary_engine is None:summary_engine=SummaryEngine(base)
+                def summary_event(message):
+                    if message.get('type')=='SUMMARY_RESULT':state['busy']=False
+                    send({**message,'jobId':request.get('jobId')})
+                summary_engine.run(request,cancel,summary_event)
+            else:run_job(request,cancel,acks=acks)
+        except (Cancelled,InterruptedError):send({'type':'CANCELLED','jobId':request.get('jobId')})
         except Exception as error:
             message=str(error)[:1200]
             if '429' in message:message='영상 사이트의 요청 제한(429)입니다. 잠시 후 다시 시도해주세요.'
