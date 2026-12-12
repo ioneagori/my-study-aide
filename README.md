@@ -4,7 +4,7 @@
 
 ## 설치·업데이트
 
-1. [0.1.9 배포](https://github.com/ioneagori/my-study-aide/releases/tag/v0.1.9-alpha.1)에서 확장 ZIP을 받아 압축을 풉니다.
+1. [0.1.9 배포](https://github.com/ioneagori/my-study-aide/releases/tag/v0.1.9-alpha.2)에서 확장 ZIP을 받아 압축을 풉니다.
 2. 처음 설치한다면 chrome://extensions 또는 edge://extensions → 개발자 모드 → 압축해제된 확장프로그램 로드에서 manifest.json 폴더를 선택합니다. 개발자 도구(F12)를 여는 과정이 아닙니다.
 3. 업데이트라면 자료를 백업하고 새 파일을 기존 설치 폴더에 덮어쓴 뒤 관리 화면에서 새로고침합니다. 기존 확장프로그램을 삭제하거나 다른 폴더에 별도 등록하면 확장 ID·저장 자료가 달라질 수 있습니다.
 4. 강의 탭에서 확장 아이콘을 누르면 미니 녹음창이 열립니다. 크게 열기·작게 보기로 같은 작업을 이어갑니다.

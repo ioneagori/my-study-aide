@@ -60,10 +60,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for attempt in 1 2 3; do
-            if gh release view v0.1.9-alpha.1 >/dev/null 2>&1; then
-              gh release upload v0.1.9-alpha.1 dist/my-study-aide-0.1.9.zip dist/my-study-aide-helper-windows-0.1.9.zip --clobber && exit 0
+            if gh release view v0.1.9-alpha.2 >/dev/null 2>&1; then
+              gh release upload v0.1.9-alpha.2 dist/my-study-aide-0.1.9.zip dist/my-study-aide-helper-windows-0.1.9.zip --clobber && exit 0
             else
-              gh release create v0.1.9-alpha.1 dist/my-study-aide-0.1.9.zip dist/my-study-aide-helper-windows-0.1.9.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.9 alpha" --notes-file RELEASE.md --prerelease && exit 0
+              gh release create v0.1.9-alpha.2 dist/my-study-aide-0.1.9.zip dist/my-study-aide-helper-windows-0.1.9.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.9 alpha 2" --notes-file RELEASE.md --prerelease && exit 0
             fi
             sleep 5
           done
