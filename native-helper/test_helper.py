@@ -103,3 +103,52 @@ class SourceRepairTests(unittest.TestCase):
   from local_summary import validate
   self.assertNotEqual(validate('연소는 산화 반응이다.','연소는 전자를 방출하는 산화 반응이다.'),'')
   self.assertEqual(validate('메탄 CH4는 2몰의 산소가 필요하다.','메탄 CH₄는 2몰의 산소가 필요하다.'),'')
+
+class WholeLectureTests(unittest.TestCase):
+ def engine(self,responses):
+  from local_summary import SummaryEngine
+  engine=object.__new__(SummaryEngine);results=iter(responses)
+  engine.request_json=lambda *args:next(results)
+  return engine
+ def test_natural_paraphrase_allowed_without_added_numbers_or_stronger_claims(self):
+  from local_summary import grounding_issue
+  self.assertEqual(grounding_issue('정규화는 모델 복잡도를 제한한다.',{'title':'정규화의 역할','text':'모델의 복잡성을 줄이는 방법이다.'}),'')
+  self.assertEqual(grounding_issue('일부에서 가능하다.',{'text':'항상 가능하다.'}),'stronger_claim')
+  self.assertEqual(grounding_issue('온도는 10도이다.',{'text':'온도는 20도이다.'}),'added_number')
+ def test_mapping_retries_invented_numbers_then_fails_without_copying_raw_transcript(self):
+  engine=self.engine([{'sections':[{'title':'온도','text':'온도는 20도이다.'}]}]*2)
+  with self.assertRaises(ValueError):engine.map_source('온도는 10도이다.',threading.Event())
+ def test_outline_preserves_order_all_ids_and_bounded_group_sizes(self):
+  engine=self.engine([]);items=[{'id':i,'title':'기억과 해마' if i<12 else '직접 경험','text':'강의의 개념과 설명'} for i in range(23)]
+  result=engine.outline_notes(items,threading.Event());groups=result['groups']
+  self.assertEqual([value for group in groups for value in group['ids']],list(range(23)))
+  self.assertEqual(len(groups),6);self.assertTrue(all(2<=len(group['ids'])<=6 for group in groups))
+ def test_merge_retains_clean_notes_when_negation_or_number_is_lost(self):
+  group={'title':'검증 조건','notes':[{'title':'검증','text':'학습에 직접 사용하지 않습니다. 10회 확인합니다.'}]}
+  engine=self.engine([{'text':'학습에 직접 사용합니다.'}]);result,fallback=engine.merge_notes(group,threading.Event())
+  self.assertTrue(fallback);self.assertIn('사용하지 않습니다',result['text']);self.assertIn('10회',result['text'])
+ def test_old_style_request_rejected_before_loading_model(self):
+  engine=self.engine([])
+  with self.assertRaises(ValueError):engine.run({'style':'old','phase':'map','sections':[{'text':'원문'}]},threading.Event(),lambda _:None)
+
+ def test_outline_rejects_duplicate_ids_and_cancellation(self):
+  engine=self.engine([])
+  with self.assertRaises(ValueError):engine.outline_notes([{'id':0},{'id':0}],threading.Event())
+  cancelled=threading.Event();cancelled.set()
+  with self.assertRaises(InterruptedError):engine.outline_notes([{'id':0}],cancelled)
+ def test_ability_conditions_cannot_be_reversed_or_collapsed(self):
+  from local_summary import missing_negation
+  source='해결할 수 없는 문제는 도움을 청한다. 해결할 수 있는 문제는 직접 해결한다.'
+  self.assertTrue(missing_negation(source,'해결할 수 있는 문제는 도움을 청한다.'))
+  self.assertFalse(missing_negation(source,'해결할 수 없는 문제는 도움을 청하고 해결할 수 있는 문제는 직접 해결한다.'))
+
+ def test_empty_map_cannot_skip_an_educational_chunk(self):
+  engine=self.engine([{'sections':[]}]*2)
+  with self.assertRaises(ValueError):engine.map_source('과적합은 훈련 데이터에 지나치게 맞춰진 현상이다.',threading.Event())
+
+ def test_cohesive_lecture_topics_keep_their_natural_boundaries(self):
+  engine=self.engine([]);items=[]
+  for name,text in [('신경망','가중치 뉴런 활성함수 신경망'),('열역학','엔트로피 온도 열역학 에너지'),('회계','매출 비용 재무제표 회계')]:
+   for i in range(4):items.append({'id':len(items),'title':name,'text':text})
+  groups=engine.outline_notes(items,threading.Event())['groups']
+  self.assertEqual([g['ids'] for g in groups],[list(range(4)),list(range(4,8)),list(range(8,12))])

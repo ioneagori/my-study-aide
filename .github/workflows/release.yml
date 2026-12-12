@@ -22,11 +22,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Package extension
-        run: cd dist/extension && zip -r ../my-study-aide-0.1.9.zip .
+        run: cd dist/extension && zip -r ../my-study-aide-0.2.0.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: extension-zip
-          path: dist/my-study-aide-0.1.9.zip
+          path: dist/my-study-aide-0.2.0.zip
   native-helper:
     runs-on: windows-latest
     steps:
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: helper-zip
-          path: dist/my-study-aide-helper-windows-0.1.9.zip
+          path: dist/my-study-aide-helper-windows-0.2.0.zip
   publish:
     needs: [extension, native-helper]
     runs-on: ubuntu-latest
@@ -60,10 +60,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for attempt in 1 2 3; do
-            if gh release view v0.1.9-alpha.2 >/dev/null 2>&1; then
-              gh release upload v0.1.9-alpha.2 dist/my-study-aide-0.1.9.zip dist/my-study-aide-helper-windows-0.1.9.zip --clobber && exit 0
+            if gh release view v0.2.0-alpha.1 >/dev/null 2>&1; then
+              gh release upload v0.2.0-alpha.1 dist/my-study-aide-0.2.0.zip dist/my-study-aide-helper-windows-0.2.0.zip --clobber && exit 0
             else
-              gh release create v0.1.9-alpha.2 dist/my-study-aide-0.1.9.zip dist/my-study-aide-helper-windows-0.1.9.zip --target "$GITHUB_SHA" --title "My Study Aide 0.1.9 alpha 2" --notes-file RELEASE.md --prerelease && exit 0
+              gh release create v0.2.0-alpha.1 dist/my-study-aide-0.2.0.zip dist/my-study-aide-helper-windows-0.2.0.zip --target "$GITHUB_SHA" --title "My Study Aide 0.2.0 alpha 1" --notes-file RELEASE.md --prerelease && exit 0
             fi
             sleep 5
           done

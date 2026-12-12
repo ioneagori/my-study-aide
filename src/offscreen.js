@@ -1,6 +1,6 @@
 import {profileKey} from './asr-config.mjs';
 import {put,get,remove,sessionItems,deleteSession} from './database.mjs';
-import {makeRecord,studyBlocks,createStudyDocument} from './summary.mjs';
+import {makeRecord} from './summary.mjs';
 const namespace='msa-v1';let worker;
 let meterTimer=null,stopPromise=null,engineProfile=null;
 let live=null,context=null,streams=[],recorder=null,collector=null,queue=[],processing=false,pcmIndex=0,audioIndex=0,writes=Promise.resolve(),modelReady=false,currentItem=null;
@@ -26,8 +26,8 @@ async function finalizeLive(){
   if(live.autoGenerate&&!live.generatedDocument&&!live.reviewSegments?.length&&live.records.length){
    live.generating=true;live.status='기록 완료 · 요약과 학습자료 정리 중…';publish();
    try{const generated=await chrome.runtime.sendMessage({namespace,to:'background',type:'GENERATE_AUTOMATIC',records:live.records,title:live.title,generation:live.generation||{}});
-    if(!generated?.ok||!Array.isArray(generated.document?.blocks)){if(generated?.error?.includes('취소'))throw new Error(generated.error);const settings=live.generation||{};live.generatedDocument=createStudyDocument(studyBlocks(live.records,settings.topic||'',settings.ratio??30),live.title,settings);live.generationNotice='요약 실행기에 연결하지 못해 원문 기준 초안을 만들었습니다. '+(generated?.error||'최신 보조 프로그램을 연결해주세요.');}
-    else{live.generatedDocument=generated.document;live.generatedSummary=generated.summaryText;live.summarySections=generated.summarySections;live.summaryFallbacks=generated.summaryFallbacks;}
+    if(!generated?.ok||!Array.isArray(generated.document?.blocks))throw new Error(generated?.error||'최신 보조 프로그램에 연결한 뒤 전체 강의자료를 만들어주세요.');
+    else{live.generatedDocument=generated.document;live.generatedSummary=generated.summaryText;live.summarySections=generated.summarySections;live.summaryTitle=generated.summaryTitle;live.summaryOverview=generated.summaryOverview;live.summaryStyle=generated.summaryStyle;live.summaryFallbacks=generated.summaryFallbacks;}
     live.generatedAt=Date.now();live.status=generated?.ok?'기록 · 요약 · 학습자료 생성 완료':'기록 · 원문 기준 초안 생성 완료';
    }catch(error){live.error=error.message;live.status='기록 완료 · 자료 생성 중단';live.autoGenerate=false;}finally{live.generating=false;}
   }

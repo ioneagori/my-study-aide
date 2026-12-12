@@ -7,7 +7,7 @@ DENO_SHA='efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade'
 def download(url,destination):
  for attempt in range(3):
   try:
-   with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'MyStudyAide-build/0.1.9'}),timeout=60) as response,destination.open('wb') as output:shutil.copyfileobj(response,output)
+   with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'MyStudyAide-build/0.2.0'}),timeout=60) as response,destination.open('wb') as output:shutil.copyfileobj(response,output)
    return
   except OSError:
    if attempt==2:raise
@@ -53,6 +53,6 @@ def main():
  download('https://raw.githubusercontent.com/ggml-org/llama.cpp/'+spec['runtime']['tag']+'/LICENSE',licenses/'llama.cpp-MIT.txt')
  download('https://huggingface.co/'+spec['model'].get('licenseRepo',spec['model']['repo'])+'/resolve/'+spec['model'].get('licenseRevision',spec['model']['revision'])+'/LICENSE',licenses/'Qwen3-Apache-2.0.txt')
  shutil.copy2(ROOT/'README.md',app/'README.md')
- shutil.make_archive(str(ROOT.parent/'dist'/'my-study-aide-helper-windows-0.1.9'),'zip',app)
+ shutil.make_archive(str(ROOT.parent/'dist'/'my-study-aide-helper-windows-0.2.0'),'zip',app)
  print('Built local helper package')
 if __name__=='__main__':main()

@@ -2,7 +2,7 @@
 import base64,html,json,os,re,struct,sys,tempfile,threading,time
 from pathlib import Path
 from urllib.parse import urlsplit
-VERSION='0.1.9'
+VERSION='0.2.0'
 write_lock=threading.Lock()
 def send(message):
     data=json.dumps(message,ensure_ascii=False).encode('utf-8')
@@ -173,10 +173,10 @@ def main():
                     else:state['busy']=True;cancel.clear();acks.begin(request.get('jobId'));requests.put(request)
         except EOFError:cancel.set();requests.put(None)
         except Exception as error:send({'type':'ERROR','error':str(error)[:500]});cancel.set();requests.put(None)
-    from local_summary import available as summary_available,runtime_available,SummaryEngine
+    from local_summary import available as summary_available,runtime_available,SummaryEngine,MATERIAL_STYLE
     base=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent
     summary_engine=None
-    threading.Thread(target=reader,daemon=True).start();send({'type':'READY','version':VERSION,'summaryRuntime':runtime_available(base),'summaryModel':summary_available(base),'personalModel':recognition_model('balanced',Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent)!='base'})
+    threading.Thread(target=reader,daemon=True).start();send({'type':'READY','version':VERSION,'summaryRuntime':runtime_available(base),'summaryStyle':MATERIAL_STYLE,'summaryModel':summary_available(base),'personalModel':recognition_model('balanced',Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).parent)!='base'})
     while True:
         request=requests.get()
         if request is None:
